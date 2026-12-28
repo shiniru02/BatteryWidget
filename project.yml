@@ -13,7 +13,7 @@ settings:
     DEVELOPMENT_TEAM: ""
     # Google Drive: the OAuth client ID (type iOS) from Google Cloud, one for
     # iPhone, iPad and Mac. It is not a secret. Empty: sign-in is not set up.
-    GOOGLE_CLIENT_ID: ""
+    GOOGLE_CLIENT_ID: 221066924480-b354or0udsvhi70g08jg5vmtbo90qmb5.apps.googleusercontent.com
     ENABLE_PREVIEWS: NO
     # The signing scripts below write into the built app.
     ENABLE_USER_SCRIPT_SANDBOXING: NO
