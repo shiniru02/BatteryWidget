@@ -38,6 +38,7 @@ enum Loader {
     static func load(picked: String?) async -> BatteryEntry {
         let own = await MainActor.run { ThisPhone.report() }
         let s = await Refresher.refresh(own: own)
+        WidgetBeat.save(s)
         return BatteryEntry(date: Date(), snapshot: s, picked: picked)
     }
 
@@ -159,7 +160,15 @@ struct OneDeviceView: View {
 
 extension View {
     func widgetBackground() -> some View {
-        containerBackground(for: .widget) { T.glass }
+        containerBackground(for: .widget) { WidgetGlass() }
             .environment(\.colorScheme, .dark)
     }
+}
+
+/// The widget's background on the default home screen. iOS puts its own
+/// opaque plate under any app's widget there (only Apple's are see-through),
+/// so it is the plate's own dark colour. With the clear and tinted looks iOS
+/// takes it off and draws its glass, as for «Аккумуляторы».
+struct WidgetGlass: View {
+    var body: some View { Color(hex: 0x111113) }
 }

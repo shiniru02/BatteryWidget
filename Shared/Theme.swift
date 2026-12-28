@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 #if canImport(UIKit)
 import UIKit
 #else
@@ -66,6 +67,8 @@ struct Ring<Center: View>: View {
                 .trim(from: 0, to: CGFloat(max(0, min(100, pct))) / 100)
                 .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                // Tinted and clear home screens: the level takes the tint.
+                .widgetAccentable()
             center()
         }
     }
@@ -92,12 +95,15 @@ struct Bar: View {
 
 struct BoltBadge: View {
     var size: CGFloat = 9
+    @Environment(\.widgetRenderingMode) private var mode
     var body: some View {
         Image(systemName: "bolt.fill")
             .font(.system(size: size, weight: .bold))
             .foregroundStyle(T.green)
+            .widgetAccentable()
             .padding(size * 0.35)
-            .background(Circle().fill(Color(hex: 0x16181F)))
+            // A plate would turn into a white blot on a tinted home screen.
+            .background(Circle().fill(mode == .fullColor ? Color(hex: 0x16181F) : .clear))
     }
 }
 

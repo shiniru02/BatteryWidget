@@ -14,6 +14,17 @@ struct SettingsView: View {
     @State private var askSignOut = false
     @State private var error: String?
 
+    /// Whether the widgets see the sign-in: their last round.
+    private var widgetsText: (String, Bool) {
+        if model.snapshot.demo { return ("видят всё", true) }
+        if Shared.link == .none { return ("нет связи с приложением", false) }
+        guard let b = WidgetBeat.load() else { return ("ещё не обновлялись", false) }
+        let time = b.at.formatted(date: .omitted, time: .shortened)
+        if account.isConnected && !b.signedIn { return ("не видят вход · \(time)", false) }
+        if b.error != nil { return ("ошибка · \(time)", false) }
+        return ("\(time) · других: \(b.others)", account.isConnected)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -31,6 +42,8 @@ struct SettingsView: View {
                     } label: {
                         Row(title: "Обновлять каждые") { Value("\(interval) мин"); Chevron() }
                     }
+                    Sep()
+                    Row(title: "Виджеты") { Value(widgetsText.0, green: widgetsText.1) }
                 }
                 group("ЭТО УСТРОЙСТВО") {
                     NavigationLink { NameEditor(name: $name) } label: {
