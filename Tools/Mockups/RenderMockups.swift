@@ -73,8 +73,11 @@ let airpods = Dev(id: "airpods", symbol: S_AIRPODS, name: "AirPods", full: "AirP
 let ipad = Dev(id: "ipad", symbol: S_IPAD, name: "iPad", full: "iPad Air", pct: 14, note: "1 ч назад", stale: true)
 let mouse = Dev(id: "mouse", symbol: S_MOUSE, name: "Мышь", full: "Magic Mouse", pct: 55, note: "2 мин назад")
 let keyboard = Dev(id: "kb", symbol: S_KEYBOARD, name: "Клавиатура", full: "Magic Keyboard", pct: 88, note: "2 мин назад")
+let budsCase = Dev(id: "case", symbol: S_CASE, name: "Кейс", full: "AirPods Pro · кейс", pct: 90, note: "")
 let allDevices = [iphone, mac, airpods, ipad, mouse, keyboard]
-let four = [iphone, mac, airpods, ipad]
+/// The widgets, as the system «Аккумуляторы» widget: AirPods as buds and case.
+let widgetDevices = [iphone, mac, airpods, budsCase, ipad, mouse, keyboard]
+let four = [iphone, mac, airpods, budsCase]
 
 // MARK: - Building blocks
 
@@ -82,11 +85,12 @@ struct Ring<Center: View>: View {
     var pct: Int
     var color: Color
     var width: CGFloat
+    var track: Color? = nil
     @ViewBuilder var center: () -> Center
 
     var body: some View {
         ZStack {
-            Circle().stroke(color.opacity(0.22), lineWidth: width)
+            Circle().stroke(track ?? color.opacity(0.22), lineWidth: width)
             Circle()
                 .trim(from: 0, to: CGFloat(pct) / 100)
                 .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
@@ -131,11 +135,12 @@ struct DeviceRing: View {
     var symbolSize: CGFloat
 
     var body: some View {
-        Ring(pct: d.pct, color: d.color, width: width) {
+        Ring(pct: d.pct, color: T.level(d.pct), width: width, track: .white.opacity(0.16)) {
             Image(systemName: d.symbol)
                 .font(.system(size: symbolSize, weight: .medium))
-                .foregroundStyle(d.textColor)
+                .foregroundStyle(.white)
         }
+        .opacity(d.stale ? 0.55 : 1)
         .frame(width: diameter, height: diameter)
         .overlay(alignment: .topTrailing) {
             if d.charging { BoltBadge(size: diameter * 0.17).offset(x: diameter * 0.1, y: -diameter * 0.1) }
@@ -246,34 +251,24 @@ struct LargeRow: View {
     var d: Dev
     var body: some View {
         HStack(spacing: 12) {
-            IconBubble(d: d, size: 34)
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(d.full).font(.system(size: 13.5, weight: .medium)).foregroundStyle(.white)
-                    Text(d.note).font(.system(size: 11)).foregroundStyle(d.stale ? T.muted : T.sec)
-                    Spacer(minLength: 4)
-                    if d.charging {
-                        Image(systemName: "bolt.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(T.green)
-                    }
-                    Text("\(d.pct)%").font(.system(size: 15, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(d.textColor)
-                }
-                Bar(pct: d.pct, color: d.color)
-            }
+            DeviceRing(d: d, diameter: 34, width: 3.5, symbolSize: 14)
+            Text(d.full).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+            Spacer(minLength: 4)
+            Text("\(d.pct)%").font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(.white)
         }
+        .opacity(d.stale ? 0.55 : 1)
     }
 }
 
 struct LargeWidget: View {
     var body: some View {
         WidgetBox(w: 338, h: 354) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Устройства").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                    Spacer()
-                    Text("обновлено 13:40").font(.system(size: 11, weight: .medium)).foregroundStyle(T.sec)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(widgetDevices.enumerated()), id: \.element.id) { i, d in
+                    if i > 0 { Spacer(minLength: 4) }
+                    LargeRow(d: d)
                 }
-                ForEach(allDevices) { LargeRow(d: $0) }
+                Spacer(minLength: 0)
             }
             .padding(16)
         }
@@ -325,7 +320,7 @@ struct WidgetsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             caption("Маленький")
-            HStack(spacing: 22) { SmallGridWidget(); SmallSingleWidget() }
+            SmallGridWidget()
             caption("Средний").padding(.top, 12)
             MediumWidget()
             caption("Большой").padding(.top, 12)

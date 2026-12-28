@@ -56,11 +56,12 @@ struct Ring<Center: View>: View {
     var pct: Int
     var color: Color
     var width: CGFloat
+    var track: Color? = nil
     @ViewBuilder var center: () -> Center
 
     var body: some View {
         ZStack {
-            Circle().stroke(color.opacity(0.22), lineWidth: width)
+            Circle().stroke(track ?? color.opacity(0.22), lineWidth: width)
             Circle()
                 .trim(from: 0, to: CGFloat(max(0, min(100, pct))) / 100)
                 .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
@@ -106,12 +107,14 @@ struct DeviceRing: View {
     var width: CGFloat
     var symbolSize: CGFloat
     var now = Date()
+    /// The system widget's grey track; else a tint of the ring's color.
+    var grayTrack = false
 
     var body: some View {
-        Ring(pct: d.shownLevel, color: d.color(now), width: width) {
+        Ring(pct: d.shownLevel, color: d.color(now), width: width, track: grayTrack ? .white.opacity(0.16) : nil) {
             Image(systemName: d.symbol)
                 .font(.system(size: symbolSize, weight: .medium))
-                .foregroundStyle(d.textColor(now))
+                .foregroundStyle(.white)
         }
         .frame(width: diameter, height: diameter)
         .overlay(alignment: .topTrailing) {

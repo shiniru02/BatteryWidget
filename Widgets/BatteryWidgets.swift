@@ -133,9 +133,7 @@ struct AllDevicesView: View {
         case .accessoryRectangular:
             LockRectView(devices: entry.devices).containerBackground(for: .widget) { Color.clear }
         default:
-            LargeWidgetView(devices: entry.devices, updated: entry.snapshot.syncedAt ?? entry.snapshot.ownDevice?.updated,
-                            now: entry.date)
-                .widgetBackground()
+            LargeWidgetView(devices: entry.devices, now: entry.date).widgetBackground()
         }
     }
 }
@@ -146,21 +144,16 @@ struct OneDeviceWidget: Widget {
             OneDeviceView(entry: e)
         }
         .configurationDisplayName("Одно устройство")
-        .description("Крупно заряд одного устройства")
-        .supportedFamilies([.systemSmall, .accessoryCircular])
+        .description("Заряд одного устройства на экране блокировки")
+        .supportedFamilies([.accessoryCircular])
     }
 }
 
 struct OneDeviceView: View {
-    @Environment(\.widgetFamily) private var family
     var entry: BatteryEntry
 
     var body: some View {
-        if family == .accessoryCircular {
-            LockCircularView(device: entry.one).containerBackground(for: .widget) { Color.clear }
-        } else {
-            SmallSingleWidgetView(device: entry.one, now: entry.date).widgetBackground()
-        }
+        LockCircularView(device: entry.one).containerBackground(for: .widget) { Color.clear }
     }
 }
 

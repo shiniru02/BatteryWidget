@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The widgets' faces (mockups/widgets.png). The widget extension shows
-/// them; the app shows them too in its gallery (-widgets) for screenshots.
+/// The widgets' faces, close to the system «Аккумуляторы» widget: white
+/// icons in rings, AirPods split into buds and case, an old device faded.
+/// The widget extension shows them; the app shows them too in its gallery
+/// (-widgets) for screenshots.
 
 struct EmptyWidgetNote: View {
     var body: some View {
@@ -13,22 +15,38 @@ struct EmptyWidgetNote: View {
     }
 }
 
+struct WidgetRing: View {
+    var d: Device
+    var diameter: CGFloat
+    var width: CGFloat
+    var symbolSize: CGFloat
+    var now: Date
+
+    var body: some View {
+        // The item fades as a whole when old, so the ring keeps its color.
+        var fresh = d
+        fresh.updated = now
+        return DeviceRing(d: fresh, diameter: diameter, width: width, symbolSize: symbolSize, now: now, grayTrack: true)
+    }
+}
+
 struct SmallGridWidgetView: View {
     var devices: [Device]
     var now = Date()
 
     var body: some View {
-        let four = Array(devices.prefix(4))
+        let four = Array(devices.splittingBuds().prefix(4))
         if four.isEmpty { EmptyWidgetNote() } else {
             VStack(spacing: 10) {
                 ForEach(0..<(four.count + 1) / 2, id: \.self) { r in
                     HStack(spacing: 20) {
                         ForEach(four[(r * 2)..<min(r * 2 + 2, four.count)]) { d in
                             VStack(spacing: 4) {
-                                DeviceRing(d: d, diameter: 44, width: 4.5, symbolSize: 17, now: now)
+                                WidgetRing(d: d, diameter: 44, width: 4.5, symbolSize: 17, now: now)
                                 Text(pctText(d)).font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                                    .foregroundStyle(d.textColor(now))
+                                    .foregroundStyle(.white)
                             }
+                            .opacity(d.isStale(now) ? 0.55 : 1)
                         }
                     }
                 }
@@ -37,46 +55,22 @@ struct SmallGridWidgetView: View {
     }
 }
 
-struct SmallSingleWidgetView: View {
-    var device: Device?
-    var now = Date()
-
-    var body: some View {
-        if let d = device {
-            VStack(spacing: 8) {
-                Ring(pct: d.shownLevel, color: d.color(now), width: 9) {
-                    VStack(spacing: 0) {
-                        if d.charging {
-                            Image(systemName: "bolt.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(T.green)
-                        }
-                        Text(d.level.map(String.init) ?? "—")
-                            .font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(d.textColor(now))
-                        Text("%").font(.system(size: 11, weight: .semibold)).foregroundStyle(T.sec)
-                    }
-                }
-                .frame(width: 92, height: 92)
-                Label(d.widgetName, systemImage: d.symbol)
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(T.sec).lineLimit(1)
-            }
-        } else { EmptyWidgetNote() }
-    }
-}
-
 struct MediumWidgetView: View {
     var devices: [Device]
     var now = Date()
 
     var body: some View {
-        let four = Array(devices.prefix(4))
+        let four = Array(devices.splittingBuds().prefix(4))
         if four.isEmpty { EmptyWidgetNote() } else {
             HStack(spacing: 0) {
                 ForEach(four) { d in
                     VStack(spacing: 6) {
-                        DeviceRing(d: d, diameter: 56, width: 5.5, symbolSize: 21, now: now)
+                        WidgetRing(d: d, diameter: 56, width: 5.5, symbolSize: 21, now: now)
                         Text(pctText(d)).font(.system(size: 15, weight: .semibold)).monospacedDigit()
-                            .foregroundStyle(d.textColor(now))
+                            .foregroundStyle(.white)
                         Text(d.widgetName).font(.system(size: 11, weight: .medium)).foregroundStyle(T.sec).lineLimit(1)
                     }
+                    .opacity(d.isStale(now) ? 0.55 : 1)
                     .frame(maxWidth: .infinity)
                 }
             }
@@ -91,50 +85,32 @@ struct LargeWidgetRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            IconBubble(d: d, size: 34, now: now)
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(d.title).font(.system(size: 13.5, weight: .medium)).foregroundStyle(.white).lineLimit(1)
-                    Text(d.parts.isEmpty ? d.note(now, showVia: false) : d.partsLine).font(.system(size: 11))
-                        .foregroundStyle(d.isStale(now) ? T.muted : T.sec).lineLimit(1)
-                    Spacer(minLength: 4)
-                    if d.charging {
-                        Image(systemName: "bolt.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(T.green)
-                    }
-                    Text(pctText(d)).font(.system(size: 15, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(d.textColor(now))
-                }
-                Bar(pct: d.shownLevel, color: d.color(now))
-            }
+            WidgetRing(d: d, diameter: 34, width: 3.5, symbolSize: 14, now: now)
+            Text(d.title).font(.system(size: 14, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(pctText(d)).font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(.white)
         }
+        .opacity(d.isStale(now) ? 0.55 : 1)
     }
 }
 
 struct LargeWidgetView: View {
     var devices: [Device]
-    var updated: Date?
     var now = Date()
 
     var body: some View {
+        let rows = Array(devices.splittingBuds().prefix(8))
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Устройства").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                Spacer()
-                if let updated {
-                    Text("обновлено \(Ago.time(updated))").font(.system(size: 11, weight: .medium)).foregroundStyle(T.sec)
-                }
-            }
-            .padding(.bottom, 12)
-            if devices.isEmpty {
+            if rows.isEmpty {
                 Spacer()
                 EmptyWidgetNote().frame(maxWidth: .infinity)
                 Spacer()
             } else {
-                ForEach(Array(devices.prefix(6).enumerated()), id: \.element.id) { i, d in
-                    if i > 0 { Spacer(minLength: 6) }
+                ForEach(Array(rows.enumerated()), id: \.element.id) { i, d in
+                    if i > 0 { Spacer(minLength: 4) }
                     LargeWidgetRow(d: d, now: now)
                 }
-                if devices.count < 6 { Spacer(minLength: 0) }
+                if rows.count < 8 { Spacer(minLength: 0) }
             }
         }
         .padding(.vertical, 2)
@@ -170,7 +146,7 @@ struct LockRectView: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            ForEach(devices.prefix(3)) { d in
+            ForEach(devices.splittingBuds().prefix(3)) { d in
                 HStack(spacing: 8) {
                     Image(systemName: d.symbol).font(.system(size: 12, weight: .semibold)).frame(width: 18)
                     Bar(pct: d.shownLevel, color: .white, height: 5, track: .white.opacity(0.3))

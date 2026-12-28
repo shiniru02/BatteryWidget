@@ -12,7 +12,10 @@ enum Demo {
         let mac = Device(id: "demo-mac", name: "MacBook", model: "MacBook Air", kind: .laptop, level: 72, updated: m2,
                          power: "От батареи · осталось 5 ч 10 мин")
         let airpods = Device(id: "demo-airpods", name: "AirPods Pro", kind: .airpodsPro, level: 60, updated: m2, via: "MacBook",
-                             parts: [Part(kind: .left, level: 64), Part(kind: .right, level: 60), Part(kind: .case, level: 90)])
+                             parts: [Part(kind: .left, level: 64),
+                                     // -demoSplit: buds far apart, shown one by one.
+                                     Part(kind: .right, level: ProcessInfo.processInfo.arguments.contains("-demoSplit") ? 31 : 60),
+                                     Part(kind: .case, level: 90)])
         let mouse = Device(id: "demo-mouse", name: "Magic Mouse", kind: .mouse, level: 55, updated: m2, via: "MacBook")
         let keyboard = Device(id: "demo-kb", name: "Magic Keyboard", kind: .keyboard, level: 88, updated: m2, via: "MacBook")
         let ipad = Device(id: "demo-ipad", name: "iPad", model: "iPad Air", kind: .ipad, level: 14,

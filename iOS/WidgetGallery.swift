@@ -12,14 +12,11 @@ struct WidgetGallery: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 caption("Маленький")
-                HStack(spacing: 22) {
-                    box(158, 158) { SmallGridWidgetView(devices: list) }
-                    box(158, 158) { SmallSingleWidgetView(device: s.ownDevice) }
-                }
+                box(158, 158) { SmallGridWidgetView(devices: list) }
                 caption("Средний").padding(.top, 12)
                 box(338, 158) { MediumWidgetView(devices: list) }
                 caption("Большой").padding(.top, 12)
-                box(338, 354) { LargeWidgetView(devices: list, updated: s.syncedAt).padding(16) }
+                box(338, 354) { LargeWidgetView(devices: list).padding(16) }
                 caption("Экран блокировки").padding(.top, 12)
                 HStack(spacing: 12) {
                     LockCircularView(device: s.ownDevice).frame(width: 72, height: 72)

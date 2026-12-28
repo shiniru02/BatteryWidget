@@ -103,10 +103,13 @@ struct Device: Codable, Hashable, Identifiable, Sendable {
     var parts: [Part] = []
     /// A line about the power: «От батареи · осталось 5 ч 10 мин».
     var power: String?
+    /// Only in the widgets: one bud or the case shown on its own.
+    var icon: String?
+    var short: String?
 
     var title: String { model ?? name }
-    var widgetName: String { kind.isHost ? name : kind.shortName }
-    var symbol: String { kind.symbol }
+    var widgetName: String { short ?? (kind.isHost ? name : kind.shortName) }
+    var symbol: String { icon ?? kind.symbol }
     var shownLevel: Int { level ?? 0 }
 
     /// Older than half an hour: shown dimmed.
@@ -165,6 +168,42 @@ struct Snapshot: Codable, Sendable {
             list.append(d)
         }
         return list
+    }
+}
+
+// MARK: - Widgets
+
+extension Array where Element == Device {
+    /// As in the system «Аккумуляторы» widget: AirPods split into the left
+    /// bud, the right bud and the case; both buds as one when their levels
+    /// are about the same.
+    func splittingBuds() -> [Device] {
+        flatMap { d -> [Device] in
+            guard !d.parts.isEmpty else { return [d] }
+            let pro = d.kind == .airpodsPro
+            var out: [Device] = []
+            func item(_ suffix: String, _ level: Int, _ icon: String, _ short: String, _ title: String) -> Device {
+                var x = d
+                x.id = d.id + suffix
+                x.level = level
+                x.icon = icon
+                x.short = short
+                x.model = title
+                x.parts = []
+                return x
+            }
+            let l = d.part(.left), r = d.part(.right)
+            if let l, let r, abs(l - r) <= 10 {
+                out.append(item("", Swift.min(l, r), d.kind.symbol, d.kind.shortName, d.title))
+            } else {
+                if let l { out.append(item("-left", l, PartKind.left.symbol(pro: pro), "Левый", "\(d.title) · левый")) }
+                if let r { out.append(item("-right", r, PartKind.right.symbol(pro: pro), "Правый", "\(d.title) · правый")) }
+            }
+            if let c = d.part(.case) {
+                out.append(item("-case", c, PartKind.case.symbol(pro: pro), "Кейс", "\(d.title) · кейс"))
+            }
+            return out
+        }
     }
 }
 
