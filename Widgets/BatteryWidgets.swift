@@ -128,13 +128,13 @@ struct AllDevicesView: View {
     var body: some View {
         switch family {
         case .systemSmall:
-            SmallGridWidgetView(devices: entry.devices, now: entry.date).widgetBackground()
+            SmallGridWidgetView(devices: entry.devices, now: entry.date).refreshButton().widgetBackground()
         case .systemMedium:
-            MediumWidgetView(devices: entry.devices, now: entry.date).widgetBackground()
+            MediumWidgetView(devices: entry.devices, now: entry.date).refreshButton().widgetBackground()
         case .accessoryRectangular:
             LockRectView(devices: entry.devices).containerBackground(for: .widget) { Color.clear }
         default:
-            LargeWidgetView(devices: entry.devices, now: entry.date).widgetBackground()
+            LargeWidgetView(devices: entry.devices, now: entry.date).refreshButton().widgetBackground()
         }
     }
 }
@@ -158,7 +158,30 @@ struct OneDeviceView: View {
     }
 }
 
+/// The small «обновить» in the corner: the widget's round again, now
+/// (a button press does not spend the widget's update budget).
+struct RefreshIntent: AppIntent {
+    static let title: LocalizedStringResource = "Обновить"
+    static let isDiscoverable = false
+    func perform() async throws -> some IntentResult { .result() }
+}
+
 extension View {
+    func refreshButton() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .topTrailing) {
+                Button(intent: RefreshIntent()) {
+                    Image(systemName: "arrow.clockwise").font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(T.sec)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .widgetAccentable()
+                .offset(x: 9, y: -9)
+            }
+    }
+
     func widgetBackground() -> some View {
         containerBackground(for: .widget) { WidgetGlass() }
             .environment(\.colorScheme, .dark)

@@ -7,10 +7,18 @@ import SwiftUI
 
 struct EmptyWidgetNote: View {
     var body: some View {
+        // Without the sign-in it says what the widget reaches, to compare
+        // with the line under «Виджеты» in the app's Settings.
+        let lost = !Tokens.isConnected
         VStack(spacing: 6) {
             Image(systemName: "battery.75percent").font(.system(size: 22, weight: .medium)).foregroundStyle(T.sec)
-            Text("Откройте приложение").font(.system(size: 11, weight: .medium)).foregroundStyle(T.sec)
+            Text(lost ? "Нет связи с приложением" : "Откройте приложение")
+                .font(.system(size: 11, weight: .medium)).foregroundStyle(T.sec)
                 .multilineTextAlignment(.center)
+            if lost {
+                Text(Shared.summary).font(.system(size: 8)).foregroundStyle(T.muted)
+                    .multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.7)
+            }
         }
     }
 }

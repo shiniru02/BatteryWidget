@@ -17,8 +17,7 @@ struct SettingsView: View {
     /// Whether the widgets see the sign-in: their last round.
     private var widgetsText: (String, Bool) {
         if model.snapshot.demo { return ("видят всё", true) }
-        if Shared.link == .none { return ("нет связи с приложением", false) }
-        guard let b = WidgetBeat.load() else { return ("ещё не обновлялись", false) }
+        guard let b = WidgetBeat.load() else { return ("нет ответа", false) }
         let time = b.at.formatted(date: .omitted, time: .shortened)
         if account.isConnected && !b.signedIn { return ("не видят вход · \(time)", false) }
         if b.error != nil { return ("ошибка · \(time)", false) }
@@ -44,6 +43,12 @@ struct SettingsView: View {
                     }
                     Sep()
                     Row(title: "Виджеты") { Value(widgetsText.0, green: widgetsText.1) }
+                    if !widgetsText.1 && !model.snapshot.demo {
+                        // What the app reaches; the empty widget shows its own.
+                        Text(Shared.summary).font(.system(size: 11)).foregroundStyle(T.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16).padding(.bottom, 10).padding(.top, -4)
+                    }
                 }
                 group("ЭТО УСТРОЙСТВО") {
                     NavigationLink { NameEditor(name: $name) } label: {

@@ -1,146 +1,134 @@
 import Foundation
 import Security
 
-/// The folder and settings the app and its widgets share (the app group on
-/// iPhone and iPad; the app's own folder on a Mac).
+/// Where the app and its widgets keep their files: on iPhone and iPad every
+/// app group and keychain group this process is signed with; on a Mac the
+/// app's own folder.
 ///
-/// Installed through GBox and the like, the app is signed anew: the group
-/// may be renamed (its new name is in the profile installed with the app)
-/// or missing. Without a group the app and the widgets keep their files in
-/// the keychain group they share; without that too, each keeps its own,
-/// and the widgets cannot see the sign-in («Связь с виджетами» in Settings).
+/// Installed through GBox and the like, the app and the widgets are signed
+/// anew: groups may be renamed, dropped, or given to one of them only, and
+/// there may be no profile to read them from. So the groups are read from
+/// the signature itself, every write goes to each one that works, and a
+/// read takes the newest copy found in any of them: whatever group the two
+/// still share carries the data.
 enum Shared {
     static let group = "group.io.github.shiniru02.batterywidget"
 
-    /// How the app and the widgets reach each other here.
-    enum Link: String { case group, keychain, none, mac }
-
-    private static let groupFolder: URL? = {
-        #if os(iOS)
+    #if os(iOS)
+    /// Working app group folders: ours first.
+    private static let groupFolders: [URL] = {
         let fm = FileManager.default
-        for id in groupCandidates() {
+        var out: [URL] = []
+        for id in Signature.appGroups {
             guard let u = fm.containerURL(forSecurityApplicationGroupIdentifier: id) else { continue }
             // A container is given for any name on some systems: it must take a file.
             let probe = u.appendingPathComponent(".probe")
-            if (try? Data().write(to: probe)) != nil { try? fm.removeItem(at: probe); return u }
+            if (try? Data().write(to: probe)) != nil { try? fm.removeItem(at: probe); out.append(u) }
         }
-        #endif
-        return nil
+        return out
     }()
 
-    #if os(iOS)
-    private static let vault: Vault? = groupFolder == nil ? Vault.find() : nil
+    /// Working keychain groups.
+    static let vaults: [Vault] = Vault.all()
     #endif
 
-    static var link: Link {
-        #if os(iOS)
-        if groupFolder != nil { return .group }
-        return vault != nil ? .keychain : .none
-        #else
-        return .mac
-        #endif
-    }
-
-    static let folder: URL = {
-        if let groupFolder { return groupFolder }
+    private static let ownFolder: URL = {
         let u = URL.applicationSupportDirectory.appendingPathComponent("BatteryWidget", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()
 
-    static let defaults: SharedSettings = {
+    private static var folders: [URL] {
         #if os(iOS)
-        if groupFolder != nil, let d = UserDefaults(suiteName: group) { return SharedSettings(d) }
-        if let vault { return SharedSettings(vault) }
+        return groupFolders.isEmpty ? [ownFolder] : groupFolders
+        #else
+        return [ownFolder]
         #endif
-        return SharedSettings(.standard)
-    }()
+    }
 
-    static func url(_ name: String) -> URL { folder.appendingPathComponent(name) }
+    static let defaults = SharedSettings()
+
+    static func readData(_ name: String) -> Data? {
+        var best: (Date, Data)?
+        let fm = FileManager.default
+        for f in folders {
+            let u = f.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: u) else { continue }
+            let at = (try? fm.attributesOfItem(atPath: u.path)[.modificationDate] as? Date) ?? .distantPast
+            if best == nil || at > best!.0 { best = (at, data) }
+        }
+        #if os(iOS)
+        if let (at, data) = Vault.newest(name), best == nil || at > best!.0 { best = (at, data) }
+        #endif
+        return best?.1
+    }
+
+    static func writeData(_ data: Data?, _ name: String) {
+        for f in folders {
+            let u = f.appendingPathComponent(name)
+            guard let data else { try? FileManager.default.removeItem(at: u); continue }
+            #if os(iOS)
+            // The widgets read it while the phone is locked.
+            try? data.write(to: u, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            #else
+            try? data.write(to: u, options: .atomic)
+            #endif
+        }
+        #if os(iOS)
+        if data == nil { Vault.deleteEverywhere(name) }
+        for v in vaults { v.write(data, name) }
+        #endif
+    }
 
     static func read<V: Decodable>(_ type: V.Type, _ name: String) -> V? {
-        #if os(iOS)
-        if let vault {
-            guard let data = vault.read(name) else { return nil }
-            return try? JSONDecoder.iso.decode(type, from: data)
-        }
-        #endif
-        guard let data = try? Data(contentsOf: url(name)) else { return nil }
-        return try? JSONDecoder.iso.decode(type, from: data)
+        readData(name).flatMap { try? JSONDecoder.iso.decode(type, from: $0) }
     }
 
     static func write<V: Encodable>(_ value: V?, _ name: String) {
-        #if os(iOS)
-        if let vault {
-            vault.write(value.flatMap { try? JSONEncoder.iso.encode($0) }, name)
-            return
-        }
-        #endif
-        let u = url(name)
-        guard let value else { try? FileManager.default.removeItem(at: u); return }
-        guard let data = try? JSONEncoder.iso.encode(value) else { return }
-        #if os(iOS)
-        // The widgets read it while the phone is locked.
-        try? data.write(to: u, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        #else
-        try? data.write(to: u, options: .atomic)
-        #endif
+        writeData(value.flatMap { try? JSONEncoder.iso.encode($0) }, name)
     }
 
-    #if os(iOS)
-    /// Ours first, then the groups in the installed profile that start with
-    /// ours (shortest first), then any other group there.
-    private static func groupCandidates() -> [String] {
-        let listed = Profile.entitlements?["com.apple.security.application-groups"] as? [String] ?? []
-        var list = [group]
-        list += listed.filter { $0.hasPrefix(group) && $0 != group }.sorted { $0.count < $1.count }
-        list += listed.filter { !$0.hasPrefix(group) }
-        return list
+    /// What this process can reach, for Settings and the empty widget:
+    /// «группы 1 · ключи 2» and the names.
+    static var summary: String {
+        #if os(iOS)
+        let g = groupFolders.count
+        let k = vaults.map(\.accessGroup)
+        return "группы \(g) · ключи \(k.count): " + k.map(Signature.short).joined(separator: ", ")
+        #else
+        return "Mac"
+        #endif
     }
-    #endif
 }
 
-/// The settings store: UserDefaults, or a property list in the keychain
-/// group when the app and the widgets share no folder.
+/// The settings, one property list for the app and its widgets.
 final class SharedSettings: @unchecked Sendable {
-    private let d: UserDefaults?
-    #if os(iOS)
-    private let vault: Vault?
     private static let item = "settings.plist"
-    #endif
-
-    init(_ d: UserDefaults) {
-        self.d = d
-        #if os(iOS)
-        vault = nil
-        #endif
-    }
-
-    #if os(iOS)
-    init(_ v: Vault) { d = nil; vault = v }
+    private static let keys = ["deviceID", "interval", "name", "showSelf", "order", "hidden", "notifyLow",
+                               "threshold", "notified", "beta", "menuBarDevice", "closedUpdate"]
 
     private func all() -> [String: Any] {
-        guard let data = vault?.read(Self.item) else { return [:] }
-        return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] ?? [:]
+        if let data = Shared.readData(Self.item),
+           let a = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] { return a }
+        // Before 0.3 they were in UserDefaults: carried over once.
+        var a: [String: Any] = [:]
+        for d in [UserDefaults.standard, UserDefaults(suiteName: Shared.group)].compactMap({ $0 }) {
+            for k in Self.keys where a[k] == nil { a[k] = d.object(forKey: k) }
+        }
+        if !a.isEmpty { save(a) }
+        return a
     }
-    #endif
 
-    func object(forKey k: String) -> Any? {
-        if let d { return d.object(forKey: k) }
-        #if os(iOS)
-        return all()[k]
-        #else
-        return nil
-        #endif
+    private func save(_ a: [String: Any]) {
+        Shared.writeData(try? PropertyListSerialization.data(fromPropertyList: a, format: .binary, options: 0), Self.item)
     }
+
+    func object(forKey k: String) -> Any? { all()[k] }
 
     func set(_ value: Any?, forKey k: String) {
-        if let d { d.set(value, forKey: k); return }
-        #if os(iOS)
         var a = all()
         a[k] = value
-        vault?.write(try? PropertyListSerialization.data(fromPropertyList: a, format: .binary, options: 0), Self.item)
-        #endif
+        save(a)
     }
 
     func removeObject(forKey k: String) { set(nil, forKey: k) }
@@ -150,6 +138,44 @@ final class SharedSettings: @unchecked Sendable {
 }
 
 #if os(iOS)
+/// The groups this process is signed with: read from its own signature
+/// (GBox may leave no profile), else from the profile, plus ours.
+enum Signature {
+    static let entitlements: [String: Any] = {
+        typealias Create = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
+        typealias Copy = @convention(c) (CFTypeRef, CFString, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFTypeRef>?
+        var out: [String: Any] = [:]
+        let h = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT
+        if let c = dlsym(h, "SecTaskCreateFromSelf"), let v = dlsym(h, "SecTaskCopyValueForEntitlement") {
+            let create = unsafeBitCast(c, to: Create.self)
+            let copy = unsafeBitCast(v, to: Copy.self)
+            if let task = create(nil)?.takeRetainedValue() {
+                for k in ["com.apple.security.application-groups", "keychain-access-groups", "application-identifier"] {
+                    out[k] = copy(task, k as CFString, nil)?.takeRetainedValue()
+                }
+            }
+        }
+        for (k, v) in Profile.entitlements ?? [:] where out[k] == nil { out[k] = v }
+        return out
+    }()
+
+    static var appGroups: [String] {
+        var list = [Shared.group]
+        for g in entitlements["com.apple.security.application-groups"] as? [String] ?? [] where !list.contains(g) { list.append(g) }
+        return list
+    }
+
+    static var keychainGroups: [String] { entitlements["keychain-access-groups"] as? [String] ?? [] }
+
+    /// «ABCDE12345.*» → «ABCDE.*», a long name → its end.
+    static func short(_ s: String) -> String {
+        let parts = s.split(separator: ".", maxSplits: 1).map(String.init)
+        guard parts.count == 2, parts[0].count == 10 else { return s.count > 24 ? "…" + s.suffix(22) : s }
+        let rest = parts[1].count > 18 ? "…" + parts[1].suffix(16) : parts[1]
+        return parts[0].prefix(4) + "." + rest
+    }
+}
+
 /// The entitlements of the profile installed with this bundle.
 enum Profile {
     static let entitlements: [String: Any]? = {
@@ -163,23 +189,47 @@ enum Profile {
     }()
 }
 
-/// Small files in a keychain group shared by the app and the widgets.
+/// Small files in one keychain group.
 struct Vault: Sendable {
     let accessGroup: String
     private static let service = "io.github.shiniru02.batterywidget.shared"
 
-    /// A group from the profile that the widgets' profile has too: a team
-    /// wildcard («TEAM.*») first. Tried with a test item before use.
-    static func find() -> Vault? {
-        let listed = Profile.entitlements?["keychain-access-groups"] as? [String] ?? []
+    /// Every group that takes a test item: the default one (where an item
+    /// goes without a group), those in the signature as they are (a team
+    /// wildcard «TEAM.*» too) and made from it, and the app groups.
+    static func all() -> [Vault] {
         var names: [String] = []
-        for g in listed where g.hasSuffix("*") { names.append(String(g.dropLast()) + "io.github.shiniru02.batterywidget.shared") }
-        for g in listed where !g.hasSuffix("*") && g.hasSuffix("io.github.shiniru02.batterywidget") { names.append(g) }
-        for name in names {
-            let v = Vault(accessGroup: name)
-            if v.works() { return v }
+        if let d = defaultGroup() { names.append(d) }
+        for g in Signature.keychainGroups {
+            names.append(g)
+            if g.hasSuffix("*") { names.append(String(g.dropLast()) + service) }
         }
-        return nil
+        names += Signature.appGroups
+        var out: [Vault] = []
+        for n in names where !out.contains(where: { $0.accessGroup == n }) {
+            let v = Vault(accessGroup: n)
+            if v.works() { out.append(v) }
+        }
+        return out
+    }
+
+    /// The group an item without one goes to.
+    private static func defaultGroup() -> String? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: ".default", kSecValueData as String: Data(),
+                                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
+                                kSecReturnAttributes as String: true]
+        var out: CFTypeRef?
+        var status = SecItemAdd(q as CFDictionary, &out)
+        if status == errSecDuplicateItem {
+            var f: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                    kSecAttrAccount as String: ".default"]
+            SecItemDelete(f as CFDictionary)
+            f = q
+            status = SecItemAdd(f as CFDictionary, &out)
+        }
+        guard status == errSecSuccess else { return nil }
+        return (out as? [String: Any])?[kSecAttrAccessGroup as String] as? String
     }
 
     private func works() -> Bool {
@@ -211,6 +261,27 @@ struct Vault: Sendable {
         if SecItemUpdate(q as CFDictionary, set as CFDictionary) == errSecItemNotFound {
             SecItemAdd(q.merging(set) { $1 } as CFDictionary, nil)
         }
+    }
+
+    /// The newest copy in any group this process can read, the other
+    /// side's groups included.
+    static func newest(_ name: String) -> (Date, Data)? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: name, kSecMatchLimit as String: kSecMatchLimitAll,
+                                kSecReturnAttributes as String: true, kSecReturnData as String: true]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess,
+              let items = out as? [[String: Any]] else { return nil }
+        return items.compactMap { i -> (Date, Data)? in
+            guard let d = i[kSecValueData as String] as? Data else { return nil }
+            return ((i[kSecAttrModificationDate as String] as? Date) ?? .distantPast, d)
+        }.max { $0.0 < $1.0 }
+    }
+
+    static func deleteEverywhere(_ name: String) {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: name]
+        SecItemDelete(q as CFDictionary)
     }
 }
 #endif
