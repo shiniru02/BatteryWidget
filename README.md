@@ -4,7 +4,7 @@
 
 - **Синхронизация** — Google Drive, скрытая папка приложения (`drive.appdata`): каждое устройство пишет свой файл `devices/<id>.json` и читает чужие. iCloud не используется.
 - **Виджеты** — «Все устройства» (маленький, средний, большой, экран блокировки) и «Одно устройство» (маленький, круглый на экране блокировки).
-- **Обновления** — из GitHub Releases этого репозитория: `BatteryWidget.ipa` для iPhone/iPad, `BatteryWidget.dmg` для Mac. Бета — пре-релизы, включаются в настройках.
+- **Обновления** — из GitHub Releases публичного репозитория [BatteryWidget-releases](https://github.com/shiniru02/BatteryWidget-releases) (там же сайт, политика конфиденциальности и источник для GBox `source.json`); этот репозиторий приватный: `BatteryWidget.ipa` для iPhone/iPad, `BatteryWidget.dmg` для Mac. Бета — пре-релизы, включаются в настройках.
 
 ## Сборка
 
