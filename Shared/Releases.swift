@@ -1,6 +1,6 @@
 import Foundation
 
-/// A version on GitHub (shiniru02/BatteryWidget-releases, public: the code repo is private) with this platform's file.
+/// A version on GitHub (shiniru02/BatteryWidget, public) with this platform's file.
 struct Release: Equatable, Sendable {
     let version: String
     let url: URL
@@ -49,8 +49,8 @@ struct Release: Equatable, Sendable {
 }
 
 enum Releases {
-    static let site = URL(string: "https://github.com/shiniru02/BatteryWidget-releases/releases")!
-    private static let api = URL(string: "https://api.github.com/repos/shiniru02/BatteryWidget-releases/releases?per_page=30")!
+    static let site = URL(string: "https://github.com/shiniru02/BatteryWidget/releases")!
+    private static let api = URL(string: "https://api.github.com/repos/shiniru02/BatteryWidget/releases?per_page=30")!
 
     static var current: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"

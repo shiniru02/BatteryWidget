@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BatteryWidget — политика конфиденциальности</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p><a href="./">← BatteryWidget</a></p>
+<h1>Политика конфиденциальности</h1>
+<p class="sub">Обновлено 28 декабря 2026 г.</p>
+
+<h2>Какие данные использует приложение</h2>
+<p>BatteryWidget работает только с данными о заряде ваших устройств:</p>
+<ul>
+  <li>название и модель устройства (например, «iPhone», «MacBook Air»), его уровень заряда, идёт ли зарядка и время последнего обновления;</li>
+  <li>на Mac — те же сведения об устройствах Bluetooth, подключённых к нему (AirPods, мышь, клавиатура, трекпад);</li>
+  <li>случайный идентификатор, который приложение создаёт для каждого вашего устройства.</li>
+</ul>
+<p>Приложение не собирает имя, адрес почты, контакты, местоположение, фото и другие личные данные. В нём нет рекламы, аналитики и трекеров.</p>
+
+<h2>Google Drive</h2>
+<p>Чтобы устройства видели заряд друг друга, вы можете войти в Google. Приложение запрашивает только доступ <code>https://www.googleapis.com/auth/drive.appdata</code> — к собственной скрытой папке приложения на вашем Google Drive. Каждое устройство записывает туда небольшой файл со своими данными о заряде и читает файлы остальных ваших устройств. Другие файлы на вашем Диске приложению не видны.</p>
+<p>Данные из Google Drive используются только для показа заряда в приложении, виджетах и строке меню. Они не передаются третьим лицам, не продаются и не используются для рекламы или обучения моделей. Использование данных, полученных через API Google, соответствует <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, включая требования Limited Use.</p>
+<p>Ключ входа в Google хранится только на ваших устройствах. Разработчик не получает ни ключ, ни ваши данные: у приложения нет своего сервера.</p>
+
+<h2>Обновления</h2>
+<p>Приложение проверяет новые версии на GitHub (api.github.com). При этом GitHub получает обычный сетевой запрос, без ваших данных.</p>
+
+<h2>Удаление данных</h2>
+<p>Отключите Google Drive в настройках приложения: файл этого устройства удаляется с Диска, вход отзывается. Удалить всю папку приложения можно в Google Drive: Настройки → Управление приложениями → BatteryWidget → «Удалить скрытые данные приложения». Доступ можно отозвать на странице <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+
+<h2>Контакты</h2>
+<p>Вопросы — через <a href="https://github.com/shiniru02/BatteryWidget/issues">GitHub Issues</a>.</p>
+
+<hr style="border:0;border-top:1px solid #2C3039;margin:40px 0">
+
+<h1 lang="en">Privacy policy</h1>
+<p class="sub">Updated December 28, 2026</p>
+<div lang="en">
+<h2>Data the app uses</h2>
+<p>BatteryWidget only works with the battery data of your devices: the device name and model, its battery level, charging state and last update time; on a Mac, the same for Bluetooth devices connected to it (AirPods, mouse, keyboard, trackpad); and a random identifier the app creates for each of your devices. The app does not collect your name, email, contacts, location, photos or other personal data. It has no ads, analytics or trackers.</p>
+<h2>Google Drive</h2>
+<p>To let your devices see each other's battery, you may sign in with Google. The app only requests the <code>https://www.googleapis.com/auth/drive.appdata</code> scope: access to its own hidden application data folder on your Google Drive. Each device writes a small file with its battery data there and reads the files of your other devices. The app cannot see any other file on your Drive.</p>
+<p>Data from Google Drive is used only to show battery levels in the app, its widgets and the menu bar. It is not shared with third parties, not sold, and not used for advertising or to train models. BatteryWidget's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+<p>The Google sign-in token is stored only on your devices. The developer receives neither the token nor your data: the app has no server of its own.</p>
+<h2>Updates</h2>
+<p>The app checks GitHub (api.github.com) for new versions. GitHub receives an ordinary network request with none of your data.</p>
+<h2>Deleting your data</h2>
+<p>Turn Google Drive off in the app's settings: this device's file is deleted from your Drive and the sign-in is revoked. To delete the whole app folder, open Google Drive → Settings → Manage apps → BatteryWidget → “Delete hidden app data”. You can revoke access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<h2>Contact</h2>
+<p>Questions: <a href="https://github.com/shiniru02/BatteryWidget/issues">GitHub Issues</a>.</p>
+</div>
+<footer>© 2026 shiniru02</footer>
+</main>
+</body>
+</html>
