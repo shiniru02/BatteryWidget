@@ -67,7 +67,7 @@ struct MacSettingsView: View {
                 HStack {
                     Button("Проверить обновления") { Task { await model.checkUpdate(force: true) } }
                     if let r = model.offered {
-                        Button("Установить \(r.version)") { model.installUpdate() }.disabled(model.updateStatus != nil)
+                        Button("Установить \(r.title)") { model.installUpdate() }.disabled(model.updateStatus != nil)
                     }
                     if let s = model.updateStatus { Text(s).foregroundStyle(T.sec) }
                 }

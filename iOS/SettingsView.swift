@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var hiddenCount = Prefs.hidden.count
     @State private var askSignOut = false
     @State private var error: String?
+    @State private var file: URL?
 
     /// Whether the widgets see the sign-in: their last round.
     private var widgetsText: (String, Bool) {
@@ -78,8 +79,17 @@ struct SettingsView: View {
                     Sep()
                     Row(title: "Получать бета-обновления") { Toggle("", isOn: $beta).labelsHidden() }
                     Sep()
-                    Button { Task { await model.checkUpdate(force: true) } } label: {
-                        Row(title: "Проверить обновления", action: true) { EmptyView() }
+                    if let r = model.offered {
+                        Button { install(r) } label: {
+                            Row(title: "Установить \(r.title)", action: true) {
+                                if model.downloading != nil { ProgressView() } else { Value("") }
+                            }
+                        }
+                        .disabled(model.downloading != nil)
+                    } else {
+                        Button { Task { await model.checkUpdate(force: true) } } label: {
+                            Row(title: "Проверить обновления", action: true) { EmptyView() }
+                        }
                     }
                 }
             }
@@ -110,8 +120,22 @@ struct SettingsView: View {
         .alert(model.message ?? "", isPresented: .constant(model.message != nil)) {
             Button("OK") { model.message = nil }
         }
+        .alert("Доступна версия \(model.found?.title ?? "")", isPresented: .constant(model.found != nil)) {
+            Button("Скачать и установить") { if let r = model.found { model.found = nil; install(r) } }
+            Button("Позже", role: .cancel) { model.found = nil }
+        } message: {
+            Text("\(model.found?.summary ?? "")\nУ вас \(Releases.current). Файл откроется в меню «Поделиться» — выберите GBox.")
+        }
+        .sheet(item: $file) { ShareSheet(url: $0) }
         .task {
             if Prefs.notifyLow { await LowBattery.askPermission() }
+        }
+    }
+
+    /// Downloads the .ipa and opens the share sheet straight away (GBox installs it).
+    private func install(_ r: Release) {
+        Task {
+            do { file = try await model.download() } catch { self.error = error.localizedDescription }
         }
     }
 

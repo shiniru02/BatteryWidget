@@ -44,6 +44,10 @@ final class AppModel {
     /// 0…1 while the new version is coming.
     private(set) var downloading: Double?
     var message: String?
+    /// Set by «Проверить обновления» when a newer version is out: asks to install it.
+    var found: Release?
+    /// The version whose card was closed («Скрыть до следующей версии»).
+    private var closed = Shared.defaults.string(forKey: "closedUpdate")
     @ObservationIgnored private var lastRefresh: Date?
     @ObservationIgnored private var checkedAt: Date?
 
@@ -79,12 +83,13 @@ final class AppModel {
     /// The card over the devices: a newer version that was not closed.
     var offered: Release? {
         guard let release, Releases.isNewer(release.version, than: Releases.current),
-              release.version != Shared.defaults.string(forKey: "closedUpdate") else { return nil }
+              release.version != closed else { return nil }
         return release
     }
 
     func closeOffer() {
-        Shared.defaults.set(release?.version, forKey: "closedUpdate")
+        closed = release?.version
+        Shared.defaults.set(closed, forKey: "closedUpdate")
     }
 
     func refresh(force: Bool = false) async {
@@ -142,10 +147,11 @@ final class AppModel {
             checkedAt = Date()
             if force {
                 if let r = release, Releases.isNewer(r.version, than: Releases.current) {
+                    closed = nil
                     Shared.defaults.removeObject(forKey: "closedUpdate")
-                    message = "Доступна версия \(r.version)"
+                    found = r
                 } else {
-                    message = "Установлена последняя версия"
+                    message = "У вас последняя версия \(Releases.current)"
                 }
             }
         } catch {

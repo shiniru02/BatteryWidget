@@ -142,12 +142,22 @@ final class MacModel {
             release = try await Releases.newest(beta: Prefs.beta)
             checkedAt = Date()
             if force {
-                if let r = offered { message = "Доступна версия \(r.version)" } else { message = "Установлена последняя версия" }
+                if let r = offered { askInstall(r) } else { message = "У вас последняя версия \(Releases.current)" }
             }
         } catch {
             if force { message = error.localizedDescription }
             log("Обновление: \(error.localizedDescription)")
         }
+    }
+
+    private func askInstall(_ r: Release) {
+        let a = NSAlert()
+        a.messageText = "Доступна версия \(r.title)"
+        a.informativeText = r.summary + "\nУ вас \(Releases.current)."
+        a.addButton(withTitle: "Установить")
+        a.addButton(withTitle: "Позже")
+        NSApp.activate(ignoringOtherApps: true)
+        if a.runModal() == .alertFirstButtonReturn { installUpdate() }
     }
 
     func installUpdate() {

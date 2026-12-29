@@ -34,6 +34,9 @@ struct Release: Equatable, Sendable {
             .first { !$0.isEmpty } ?? "Новая версия"
     }
 
+    /// «0.5» or «0.5 (тестовая)».
+    var title: String { beta ? "\(version) (тестовая)" : version }
+
     init(version: String, summary: String) {
         self.version = version
         url = Releases.site
@@ -62,8 +65,8 @@ enum Releases {
         a.compare(b, options: .numeric) == .orderedDescending
     }
 
-    /// The newest version with this platform's file; test builds only when
-    /// «Получать бета-обновления» is on.
+    /// The newest version with this platform's file; test builds when
+    /// «Получать бета-обновления» is on or a test build is installed.
     static func newest(beta: Bool) async throws -> Release? {
         var req = URLRequest(url: api, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -72,6 +75,9 @@ enum Releases {
         guard status == 200, let list = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
             throw DriveError(status: status, message: status == 404 ? "Релизы не найдены" : "GitHub не ответил (\(status))")
         }
-        return list.compactMap(Release.init).filter { beta || !$0.beta }.max { isNewer($1.version, than: $0.version) }
+        let all = list.compactMap(Release.init)
+        // A test build is installed: the next test builds are offered too.
+        let onBeta = all.contains { $0.beta && $0.version == current }
+        return all.filter { beta || onBeta || !$0.beta }.max { isNewer($1.version, than: $0.version) }
     }
 }

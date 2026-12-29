@@ -83,7 +83,7 @@ struct HomeView: View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.down.circle.fill").font(.system(size: 26)).foregroundStyle(T.green)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Доступна версия \(r.version)").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                Text("Доступна версия \(r.title)").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                 Text(model.downloading != nil ? "Скачивается…" : r.summary)
                     .font(.system(size: 12)).foregroundStyle(T.sec).lineLimit(1)
             }

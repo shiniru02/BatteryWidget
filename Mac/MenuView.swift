@@ -118,7 +118,7 @@ struct MenuView: View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.down.circle.fill").font(.system(size: 20)).foregroundStyle(T.green)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Доступна версия \(r.version)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
+                Text("Доступна версия \(r.title)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
                 Text(model.updateStatus ?? r.summary).font(.system(size: 10.5)).foregroundStyle(T.sec).lineLimit(1)
             }
             Spacer(minLength: 4)
