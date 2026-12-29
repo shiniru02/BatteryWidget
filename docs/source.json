@@ -16,12 +16,20 @@
       "screenshotURLs": [
         "https://shiniru02.github.io/BatteryWidget/screenshot-app.png"
       ],
-      "version": "0.6",
-      "versionDate": "2026-12-29T09:46:50Z",
-      "versionDescription": "Тестовая. Обновления из нового места.\n\n- Приложение, сайт и источник для GBox теперь в одном репозитории BatteryWidget.\n- Новый источник для GBox: https://shiniru02.github.io/BatteryWidget/source.json\n- Всё из 0.5: «Проверить обновления» сразу предлагает «Скачать и установить».",
-      "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.6/BatteryWidget.ipa",
-      "size": 947572,
+      "version": "0.7",
+      "versionDate": "2026-12-29T10:02:30Z",
+      "versionDescription": "Тестовая. AirPods, подключённые к iPhone или iPad, видны через Mac.\n\n- iOS не даёт сторонним приложениям заряд AirPods, поэтому их слушает Mac: AirPods сами сообщают заряд по Bluetooth всем устройствам рядом.\n- Нужно: Mac с BatteryWidget 0.7 рядом с наушниками (несколько метров), при первом запуске разрешить Bluetooth.\n- Точность — шаг 10 %, как у системы в таком режиме. Показываются только ваши AirPods (те, что есть в Bluetooth на Mac).",
+      "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.7/BatteryWidget.ipa",
+      "size": 947567,
       "versions": [
+        {
+          "version": "0.7",
+          "date": "2026-12-29T10:02:30Z",
+          "localizedDescription": "Тестовая. AirPods, подключённые к iPhone или iPad, видны через Mac.\n\n- iOS не даёт сторонним приложениям заряд AirPods, поэтому их слушает Mac: AirPods сами сообщают заряд по Bluetooth всем устройствам рядом.\n- Нужно: Mac с BatteryWidget 0.7 рядом с наушниками (несколько метров), при первом запуске разрешить Bluetooth.\n- Точность — шаг 10 %, как у системы в таком режиме. Показываются только ваши AirPods (те, что есть в Bluetooth на Mac).",
+          "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.7/BatteryWidget.ipa",
+          "size": 947567,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "0.6",
           "date": "2026-12-29T09:46:50Z",
