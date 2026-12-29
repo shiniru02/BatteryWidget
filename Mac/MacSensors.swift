@@ -16,7 +16,7 @@ enum MacSensors {
 
     /// The Mac itself: level, charging, and a line about the power.
     static func host(now: Date = Date()) -> Device {
-        var d = Device(id: Prefs.deviceID, name: Prefs.name ?? (kind == .laptop ? "MacBook" : "Mac"), model: model,
+        var d = Device(id: Prefs.deviceID, name: Prefs.name ?? Host.current().localizedName ?? (kind == .laptop ? "MacBook" : "Mac"), model: model,
                        kind: kind, level: nil, updated: now)
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return d }

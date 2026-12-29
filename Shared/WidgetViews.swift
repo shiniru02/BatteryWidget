@@ -38,27 +38,41 @@ struct WidgetRing: View {
     }
 }
 
+/// Small: one device as a big ring and a big «86 %»; more as four rings,
+/// as the system widget does.
 struct SmallGridWidgetView: View {
     var devices: [Device]
     var now = Date()
 
     var body: some View {
-        let four = Array(devices.splittingBuds().prefix(4))
-        if four.isEmpty { EmptyWidgetNote() } else {
-            VStack(spacing: 10) {
-                ForEach(0..<(four.count + 1) / 2, id: \.self) { r in
-                    HStack(spacing: 20) {
-                        ForEach(four[(r * 2)..<min(r * 2 + 2, four.count)]) { d in
-                            VStack(spacing: 4) {
-                                WidgetRing(d: d, diameter: 44, width: 4.5, symbolSize: 17, now: now)
-                                Text(pctText(d)).font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                                    .foregroundStyle(.white)
+        let list = devices.splittingBuds()
+        let four = Array(list.prefix(4))
+        if four.isEmpty { EmptyWidgetNote() } else if four.count == 1, let d = four.first {
+            VStack(alignment: .leading, spacing: 0) {
+                WidgetRing(d: d, diameter: 58, width: 6.5, symbolSize: 23, now: now)
+                Spacer(minLength: 0)
+                Text(widgetPct(d)).font(.system(size: 38, weight: .regular)).monospacedDigit()
+                    .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .opacity(d.isStale(now) ? 0.55 : 1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            Grid(horizontalSpacing: 14, verticalSpacing: 14) {
+                ForEach(0..<2, id: \.self) { r in
+                    GridRow {
+                        ForEach(0..<2, id: \.self) { c in
+                            let i = r * 2 + c
+                            if i < four.count {
+                                WidgetRing(d: four[i], diameter: 50, width: 5.5, symbolSize: 19, now: now)
+                                    .opacity(four[i].isStale(now) ? 0.55 : 1)
+                            } else {
+                                Circle().stroke(.white.opacity(0.16), lineWidth: 5.5).frame(width: 50, height: 50)
                             }
-                            .opacity(d.isStale(now) ? 0.55 : 1)
                         }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -74,7 +88,7 @@ struct MediumWidgetView: View {
                 ForEach(four) { d in
                     VStack(spacing: 6) {
                         WidgetRing(d: d, diameter: 56, width: 5.5, symbolSize: 21, now: now)
-                        Text(pctText(d)).font(.system(size: 15, weight: .semibold)).monospacedDigit()
+                        Text(widgetPct(d)).font(.system(size: 15, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(.white)
                         Text(d.widgetName).font(.system(size: 11, weight: .medium)).foregroundStyle(T.sec).lineLimit(1)
                     }
@@ -87,41 +101,81 @@ struct MediumWidgetView: View {
     }
 }
 
-struct LargeWidgetRow: View {
+/// «86 %», as the system widgets write it.
+func widgetPct(_ d: Device) -> String { d.level.map { "\($0)\u{00A0}%" } ?? "—" }
+
+/// A battery like the one in the status bar: filled to the level, a bolt
+/// when charging.
+struct BatteryGlyph: View {
     var d: Device
     var now = Date()
 
     var body: some View {
-        HStack(spacing: 12) {
-            WidgetRing(d: d, diameter: 34, width: 3.5, symbolSize: 14, now: now)
-            Text(d.title).font(.system(size: 14, weight: .medium)).foregroundStyle(.white).lineLimit(1)
-            Spacer(minLength: 4)
-            Text(pctText(d)).font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(.white)
+        let w: CGFloat = 25, h: CGFloat = 12
+        HStack(spacing: 1) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                    .stroke(.white.opacity(0.4), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(d.level.map(T.level) ?? T.sec)
+                    .frame(width: max(2, (w - 4) * CGFloat(d.shownLevel) / 100))
+                    .padding(2)
+                    .widgetAccentable()
+                if d.charging {
+                    Image(systemName: "bolt.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(width: w, height: h)
+            RoundedRectangle(cornerRadius: 1).fill(.white.opacity(0.4)).frame(width: 1.5, height: 4)
         }
-        .opacity(d.isStale(now) ? 0.55 : 1)
     }
 }
 
+/// Large, as the system widget: six rows with thin lines between them,
+/// the empty ones too.
 struct LargeWidgetView: View {
     var devices: [Device]
     var now = Date()
+    static let rows = 6
 
     var body: some View {
-        let rows = Array(devices.splittingBuds().prefix(8))
-        VStack(alignment: .leading, spacing: 0) {
-            if rows.isEmpty {
-                Spacer()
-                EmptyWidgetNote().frame(maxWidth: .infinity)
-                Spacer()
-            } else {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, d in
-                    if i > 0 { Spacer(minLength: 4) }
-                    LargeWidgetRow(d: d, now: now)
+        let list = Array(devices.splittingBuds().prefix(Self.rows))
+        if list.isEmpty { EmptyWidgetNote().frame(maxWidth: .infinity, maxHeight: .infinity) } else {
+            VStack(spacing: 0) {
+                ForEach(0..<Self.rows, id: \.self) { i in
+                    HStack(spacing: 14) {
+                        Group {
+                            if i < list.count {
+                                Image(systemName: list[i].symbol).font(.system(size: 18, weight: .regular))
+                                    .foregroundStyle(.white)
+                            } else { Color.clear }
+                        }
+                        .frame(width: 28)
+                        ZStack(alignment: .bottom) {
+                            if i < list.count {
+                                let d = list[i]
+                                HStack(spacing: 8) {
+                                    Text(d.title).font(.system(size: 15)).foregroundStyle(.white).lineLimit(1)
+                                    Spacer(minLength: 6)
+                                    Text(widgetPct(d)).font(.system(size: 13)).monospacedDigit().foregroundStyle(.white)
+                                    BatteryGlyph(d: d, now: now)
+                                }
+                                .frame(maxHeight: .infinity)
+                            } else { Color.clear }
+                            if i < Self.rows - 1 {
+                                Rectangle().fill(.white.opacity(0.16)).frame(height: 0.5)
+                                    .padding(.trailing, -16)
+                            }
+                        }
+                    }
+                    .opacity(i < list.count && list[i].isStale(now) ? 0.55 : 1)
+                    .frame(maxHeight: .infinity)
                 }
-                if rows.count < 8 { Spacer(minLength: 0) }
             }
+            // The rows fill the widget from edge to edge, as in the system one.
+            .padding(.vertical, -10)
         }
-        .padding(.vertical, 2)
     }
 }
 

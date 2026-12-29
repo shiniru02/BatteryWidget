@@ -6,6 +6,8 @@ struct HomeView: View {
     @State private var account = GoogleAccount.shared
     @State private var shared: URL?
     @State private var error: String?
+    @State private var askName = false
+    @State private var newName = ""
 
     var body: some View {
         NavigationStack {
@@ -25,6 +27,20 @@ struct HomeView: View {
         .alert("Не получилось", isPresented: .constant(error != nil)) {
             Button("OK") { error = nil }
         } message: { Text(error ?? "") }
+        // iOS gives most apps only «iPhone» or «iPad»: the name is asked once.
+        .alert("Как назвать \(ThisPhone.kind == .ipad ? "этот iPad" : "этот iPhone")?", isPresented: $askName) {
+            TextField(ThisPhone.genericName, text: $newName)
+            Button("Готово") {
+                let t = newName.trimmingCharacters(in: .whitespaces)
+                if !t.isEmpty { Prefs.name = t; model.settingsChanged() }
+            }
+        } message: { Text("Так он будет подписан в виджетах на других устройствах.") }
+        .task {
+            if ThisPhone.needsName && !model.snapshot.demo && !Prefs.askedName {
+                Prefs.askedName = true
+                askName = true
+            }
+        }
     }
 
     private func content(now: Date) -> some View {
@@ -141,12 +157,21 @@ struct HomeView: View {
 struct RoundButton: View {
     var symbol: String
     var spinning = false
+
+    /// The system turns the arrow about the circle it draws (the glyph's
+    /// box is off its centre, so a plain rotation wobbles).
+    @ViewBuilder private var icon: some View {
+        let img = Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+        if #available(iOS 18, *) {
+            img.symbolEffect(.rotate.byLayer, options: .repeat(.continuous), isActive: spinning)
+        } else {
+            img.rotationEffect(.degrees(spinning ? 360 : 0))
+                .animation(spinning ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default, value: spinning)
+        }
+    }
+
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
-            .rotationEffect(.degrees(spinning ? 360 : 0))
-            .animation(spinning ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default, value: spinning)
+        icon
             .frame(width: 36, height: 36)
             .background(Circle().fill(T.card2))
     }
@@ -269,7 +294,7 @@ struct EmptyOthers: View {
             Text(connected ? "Других устройств пока нет" : "Подключите Google Drive")
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
             Text(connected ? "Поставьте приложение на Mac или iPad и войдите в тот же аккаунт."
-                 : "Так \(ThisPhone.defaultName) увидит Mac, \(ThisPhone.kind == .ipad ? "iPhone" : "iPad"), AirPods и мышь.")
+                 : "Так \(ThisPhone.genericName) увидит Mac, \(ThisPhone.kind == .ipad ? "iPhone" : "iPad"), AirPods и мышь.")
                 .font(.system(size: 12.5)).foregroundStyle(T.sec)
             if !connected {
                 Button {

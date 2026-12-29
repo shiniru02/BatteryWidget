@@ -126,7 +126,7 @@ final class MacModel {
         defer { isRefreshing = false }
         let report = await Task.detached(priority: .utility) { () -> Report in
             let host = MacSensors.host()
-            return Report(host: host, accessories: MacSensors.bluetooth(via: host.name), app: Releases.current)
+            return Report(host: host, accessories: MacSensors.bluetooth(via: host.name), app: Releases.current, formerIDs: Prefs.formerIDs)
         }.value
         GoogleAccount.shared.reload()
         snapshot = await Refresher.refresh(own: report)

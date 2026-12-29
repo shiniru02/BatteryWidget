@@ -178,7 +178,7 @@ extension View {
                 }
                 .buttonStyle(.plain)
                 .widgetAccentable()
-                .offset(x: 9, y: -9)
+                .offset(x: 12, y: -12)
             }
     }
 

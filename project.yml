@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.3"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "0.4"
+    CURRENT_PROJECT_VERSION: "4"
     DEVELOPMENT_TEAM: ""
     # Google Drive: the OAuth client ID (type iOS) from Google Cloud, one for
     # iPhone, iPad and Mac. It is not a secret. Empty: sign-in is not set up.

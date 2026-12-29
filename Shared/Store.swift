@@ -108,15 +108,25 @@ final class SharedSettings: @unchecked Sendable {
                                "threshold", "notified", "beta", "menuBarDevice", "closedUpdate"]
 
     private func all() -> [String: Any] {
-        if let data = Shared.readData(Self.item),
-           let a = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] { return a }
-        // Before 0.3 they were in UserDefaults: carried over once.
         var a: [String: Any] = [:]
-        for d in [UserDefaults.standard, UserDefaults(suiteName: Shared.group)].compactMap({ $0 }) {
-            for k in Self.keys where a[k] == nil { a[k] = d.object(forKey: k) }
+        if let data = Shared.readData(Self.item),
+           let p = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] { a = p }
+        // Before 0.3 they were in UserDefaults: a key missing here is taken
+        // from there (the widgets may have saved the list before the app).
+        var added = false
+        for k in Self.keys where a[k] == nil && k != "deviceID" {
+            if let v = Self.legacy(k) { a[k] = v; added = true }
         }
-        if !a.isEmpty { save(a) }
+        if added { save(a) }
         return a
+    }
+
+    /// A value as 0.1–0.2 kept it.
+    static func legacy(_ k: String) -> Any? {
+        for d in [UserDefaults(suiteName: Shared.group), UserDefaults.standard].compactMap({ $0 }) {
+            if let v = d.object(forKey: k) { return v }
+        }
+        return nil
     }
 
     private func save(_ a: [String: Any]) {
@@ -307,12 +317,36 @@ extension JSONDecoder {
 enum Prefs {
     private static var d: SharedSettings { Shared.defaults }
 
-    /// This device's own id on Drive: made once, kept.
+    /// This device's own id on Drive: made once, kept. The app's own first
+    /// id (kept where 0.1–0.2 kept the settings) wins over one made later,
+    /// which 0.3 could make anew; the other is remembered as former.
     static var deviceID: String {
-        if let id = d.string(forKey: "deviceID") { return id }
+        let now = d.string(forKey: "deviceID")
+        #if os(iOS)
+        let inApp = !Bundle.main.bundlePath.hasSuffix(".appex")
+        #else
+        let inApp = true
+        #endif
+        if inApp, let first = SharedSettings.legacy("deviceID") as? String, first != now {
+            if let now { formerIDs = Array(Set(formerIDs + [now])).sorted() }
+            d.set(first, forKey: "deviceID")
+            return first
+        }
+        if let now { return now }
         let id = UUID().uuidString.lowercased()
         d.set(id, forKey: "deviceID")
         return id
+    }
+
+    /// The name was asked once already.
+    static var askedName: Bool {
+        get { d.bool(forKey: "askedName") }
+        set { d.set(newValue, forKey: "askedName") }
+    }
+
+    static var formerIDs: [String] {
+        get { d.stringArray(forKey: "formerIDs") ?? [] }
+        set { d.set(newValue, forKey: "formerIDs") }
     }
 
     /// Минуты между обновлениями.

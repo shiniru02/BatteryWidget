@@ -104,7 +104,8 @@ final class AppModel {
     private func ownWithoutBattery() -> Report? {
         guard snapshot.own == nil || snapshot.own?.host.level == nil else { return nil }
         return Report(host: Device(id: Prefs.deviceID, name: Prefs.name ?? ThisPhone.defaultName, model: ThisPhone.model,
-                                   kind: ThisPhone.kind, level: nil, updated: Date()), app: Releases.current)
+                                   kind: ThisPhone.kind, level: nil, updated: Date()), app: Releases.current,
+                      formerIDs: Prefs.formerIDs)
     }
 
     private func batteryChanged() async {

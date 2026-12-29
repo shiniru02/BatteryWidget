@@ -107,7 +107,10 @@ struct Device: Codable, Hashable, Identifiable, Sendable {
     var icon: String?
     var short: String?
 
-    var title: String { model ?? name }
+    /// The name the user gave it («ShiniruPad»); the model while the name
+    /// is only the generic «iPhone» or «iPad».
+    var title: String { Device.generic.contains(name) ? (model ?? name) : name }
+    static let generic: Set<String> = ["", "iPhone", "iPad", "Mac", "MacBook"]
     var widgetName: String { short ?? (kind.isHost ? name : kind.shortName) }
     var symbol: String { icon ?? kind.symbol }
     var shownLevel: Int { level ?? 0 }
@@ -137,6 +140,9 @@ struct Report: Codable, Hashable, Sendable {
     var host: Device
     var accessories: [Device] = []
     var app: String?
+    /// Ids this device had before (a reinstall made a new one): their old
+    /// reports on Drive are not shown.
+    var formerIDs: [String]?
 
     var all: [Device] { [host] + accessories }
 }
@@ -159,7 +165,8 @@ struct Snapshot: Codable, Sendable {
     func devices(now: Date = Date()) -> [Device] {
         var seen = Set<String>()
         var list: [Device] = []
-        let fresh = others.filter { now.timeIntervalSince($0.host.updated) < 7 * 86400 }
+        let former = Set(((own.map { [$0] } ?? []) + others).flatMap { $0.formerIDs ?? [] })
+        let fresh = others.filter { now.timeIntervalSince($0.host.updated) < 7 * 86400 && !former.contains($0.host.id) }
             .sorted { $0.host.updated > $1.host.updated }
         for d in (own?.all ?? []) + fresh.flatMap(\.all) where !seen.contains(d.id) {
             // A Bluetooth device seen by two Macs: the newest wins.
@@ -188,6 +195,7 @@ extension Array where Element == Device {
                 x.level = level
                 x.icon = icon
                 x.short = short
+                x.name = title
                 x.model = title
                 x.parts = []
                 return x
@@ -196,11 +204,11 @@ extension Array where Element == Device {
             if let l, let r, abs(l - r) <= 10 {
                 out.append(item("", Swift.min(l, r), d.kind.symbol, d.kind.shortName, d.title))
             } else {
-                if let l { out.append(item("-left", l, PartKind.left.symbol(pro: pro), "Левый", "\(d.title) · левый")) }
-                if let r { out.append(item("-right", r, PartKind.right.symbol(pro: pro), "Правый", "\(d.title) · правый")) }
+                if let l { out.append(item("-left", l, PartKind.left.symbol(pro: pro), "Левый", "\(d.title) — левый")) }
+                if let r { out.append(item("-right", r, PartKind.right.symbol(pro: pro), "Правый", "\(d.title) — правый")) }
             }
             if let c = d.part(.case) {
-                out.append(item("-case", c, PartKind.case.symbol(pro: pro), "Кейс", "\(d.title) · кейс"))
+                out.append(item("-case", c, PartKind.case.symbol(pro: pro), "Кейс", "Футляр «\(d.title)»"))
             }
             return out
         }

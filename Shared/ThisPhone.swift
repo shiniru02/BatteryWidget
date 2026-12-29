@@ -4,7 +4,12 @@ import UIKit
 /// This iPhone or iPad: its battery as iOS tells it.
 enum ThisPhone {
     static var kind: DeviceKind { UIDevice.current.userInterfaceIdiom == .pad ? .ipad : .iphone }
-    static var defaultName: String { kind == .ipad ? "iPad" : "iPhone" }
+    static var genericName: String { kind == .ipad ? "iPad" : "iPhone" }
+    /// The name from the system's settings where iOS gives it (it gives
+    /// only «iPhone» or «iPad» to most apps), else that.
+    @MainActor static var defaultName: String { UIDevice.current.name.isEmpty ? genericName : UIDevice.current.name }
+    /// iOS did not say the name and the user has not given one.
+    @MainActor static var needsName: Bool { Prefs.name == nil && Device.generic.contains(defaultName) }
 
     /// A fresh report, or nil where iOS does not say (the simulator).
     @MainActor
@@ -18,7 +23,7 @@ enum ThisPhone {
         let host = Device(id: Prefs.deviceID, name: Prefs.name ?? defaultName, model: model, kind: kind,
                           level: level, charging: charging, updated: now,
                           power: dev.batteryState == .full ? "Заряжен" : nil)
-        return Report(host: host, app: Releases.current)
+        return Report(host: host, app: Releases.current, formerIDs: Prefs.formerIDs)
     }
 
     /// «iPhone 16 Pro Max» from the hardware's code; nil when unknown.
