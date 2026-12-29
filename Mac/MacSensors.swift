@@ -51,14 +51,30 @@ enum MacSensors {
     static func bluetooth(now: Date = Date(), via: String) -> [Device] {
         let out = run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"])
         guard let j = (try? JSONSerialization.jsonObject(with: out)) as? [String: Any],
-              let root = (j["SPBluetoothDataType"] as? [[String: Any]])?.first,
-              let connected = root["device_connected"] as? [[String: Any]] else { return [] }
+              let root = (j["SPBluetoothDataType"] as? [[String: Any]])?.first else { return [] }
+        func entries(_ key: String) -> [(String, [String: Any])] {
+            ((root[key] as? [[String: Any]]) ?? []).flatMap { $0.compactMap { k, v in (v as? [String: Any]).map { (k, $0) } } }
+        }
         var list: [Device] = []
-        for entry in connected {
-            for (name, value) in entry {
-                guard let v = value as? [String: Any], let d = device(name: name, v, now: now, via: via) else { continue }
-                list.append(d)
-            }
+        for (name, v) in entries("device_connected") {
+            if let d = device(name: name, v, now: now, via: via) { list.append(d) }
+        }
+        // AirPods connected to an iPhone or iPad: heard over Bluetooth LE.
+        let heard = BudsScanner.shared.recent(now: now)
+        var used = Set<String>()
+        for (name, v) in entries("device_connected") + entries("device_not_connected") {
+            guard let product = (v["device_productID"] as? String)?.lowercased(), let h = heard[product],
+                  !used.contains(product) else { continue }
+            var fake = v
+            if let l = h.left { fake["device_batteryLevelLeft"] = "\(l)%" }
+            if let r = h.right { fake["device_batteryLevelRight"] = "\(r)%" }
+            if let c = h.box { fake["device_batteryLevelCase"] = "\(c)%" }
+            guard var d = device(name: name, fake, now: now, via: via), !d.parts.isEmpty else { continue }
+            used.insert(product)
+            if list.contains(where: { $0.id == d.id && !$0.parts.isEmpty }) { continue }
+            d.charging = h.leftCharging || h.rightCharging
+            list.removeAll { $0.id == d.id }
+            list.append(d)
         }
         return list.sorted { $0.name < $1.name }
     }

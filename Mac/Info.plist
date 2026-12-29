@@ -26,6 +26,8 @@
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>BatteryWidget слушает AirPods рядом, чтобы показать их заряд, даже когда они подключены к iPhone или iPad.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string></string>
 </dict>

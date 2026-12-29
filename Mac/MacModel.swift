@@ -67,6 +67,7 @@ final class MacModel {
             snapshot = Snapshot()
             SnapshotStore.save(snapshot)
         }
+        if !snapshot.demo { BudsScanner.shared.start() }
         schedule()
         Task { await refresh() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
@@ -118,6 +119,16 @@ final class MacModel {
         own.host = MacSensors.host()
         snapshot.own = own
         SnapshotStore.save(snapshot)
+        // AirPods heard nearby: shown at once, and sent when new ones appear.
+        let before = Set(own.accessories.map(\.id))
+        Task {
+            let found = await Task.detached(priority: .utility) { MacSensors.bluetooth(via: own.host.name) }.value
+            guard var now = self.snapshot.own else { return }
+            now.accessories = found
+            self.snapshot.own = now
+            SnapshotStore.save(self.snapshot)
+            if !Set(found.map(\.id)).subtracting(before).isEmpty { await self.refresh() }
+        }
     }
 
     func refresh() async {

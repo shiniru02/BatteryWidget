@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.6"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "0.7"
+    CURRENT_PROJECT_VERSION: "7"
     DEVELOPMENT_TEAM: ""
     # Google Drive: the OAuth client ID (type iOS) from Google Cloud, one for
     # iPhone, iPad and Mac. It is not a secret. Empty: sign-in is not set up.
@@ -125,5 +125,6 @@ targets:
         CFBundleDevelopmentRegion: ru
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
+        NSBluetoothAlwaysUsageDescription: "BatteryWidget слушает AirPods рядом, чтобы показать их заряд, даже когда они подключены к iPhone или iPad."
         NSHumanReadableCopyright: ""
         GoogleClientID: $(GOOGLE_CLIENT_ID)
