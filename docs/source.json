@@ -1,0 +1,77 @@
+{
+  "name": "BatteryWidget",
+  "identifier": "io.github.shiniru02.batterywidget.source",
+  "sourceURL": "https://shiniru02.github.io/BatteryWidget/source.json",
+  "website": "https://shiniru02.github.io/BatteryWidget/",
+  "apps": [
+    {
+      "name": "BatteryWidget",
+      "bundleIdentifier": "io.github.shiniru02.batterywidget",
+      "developerName": "shiniru02",
+      "subtitle": "Заряд всех устройств Apple",
+      "localizedDescription": "Заряд iPhone, iPad, Mac, AirPods и мыши в приложении, виджетах и строке меню Mac. Синхронизация через Google Drive.",
+      "iconURL": "https://shiniru02.github.io/BatteryWidget/icon.png",
+      "tintColor": "34D370",
+      "category": "utilities",
+      "screenshotURLs": [
+        "https://shiniru02.github.io/BatteryWidget/screenshot-app.png"
+      ],
+      "version": "0.6",
+      "versionDate": "2026-12-29T09:46:50Z",
+      "versionDescription": "Тестовая. Обновления из нового места.\n\n- Приложение, сайт и источник для GBox теперь в одном репозитории BatteryWidget.\n- Новый источник для GBox: https://shiniru02.github.io/BatteryWidget/source.json\n- Всё из 0.5: «Проверить обновления» сразу предлагает «Скачать и установить».",
+      "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.6/BatteryWidget.ipa",
+      "size": 947572,
+      "versions": [
+        {
+          "version": "0.6",
+          "date": "2026-12-29T09:46:50Z",
+          "localizedDescription": "Тестовая. Обновления из нового места.\n\n- Приложение, сайт и источник для GBox теперь в одном репозитории BatteryWidget.\n- Новый источник для GBox: https://shiniru02.github.io/BatteryWidget/source.json\n- Всё из 0.5: «Проверить обновления» сразу предлагает «Скачать и установить».",
+          "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.6/BatteryWidget.ipa",
+          "size": 947572,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "0.5",
+          "date": "2026-12-29T09:46:01Z",
+          "localizedDescription": "Тестовая. Обновление в один шаг.\n\n- «Проверить обновления» сразу показывает новую версию и кнопку «Скачать и установить»: на iPhone/iPad файл .ipa открывается в меню «Поделиться» (выберите GBox), на Mac приложение обновляется само.\n- Если обновлений нет — «У вас последняя версия».\n- Если стоит тестовая сборка, следующие тестовые предлагаются без переключателя бета.\n- «Скрыть до следующей версии» на карточке обновления теперь срабатывает сразу.",
+          "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.5/BatteryWidget.ipa",
+          "size": 947571,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "0.4",
+          "date": "2026-12-29T09:45:57Z",
+          "localizedDescription": "Тестовая. Тестовая сборка.\n\n- Большой виджет — список, как у системного: значок, имя, «86 %» и батарейка, тонкие линии между строками.\n- Маленький виджет: одно устройство — большое кольцо и процент, несколько — четыре кольца, ничего не вылезает за края.\n- Имя устройства: если iOS не сообщает имя, приложение спрашивает его один раз; изменить можно в «Настройках».\n- Одно устройство больше не появляется дважды после переустановки.\n- Стрелка обновления в приложении крутится ровно.\n- Mac подписывается своим именем из системы.",
+          "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.4/BatteryWidget.ipa",
+          "size": 935562,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "0.3",
+          "date": "2026-12-29T09:45:51Z",
+          "localizedDescription": "Тестовая. Тестовая сборка.\n\n- Виджет ищет общие с приложением места для данных в своей подписи и читает самую свежую копию — для установки через GBox.\n- Если связи всё равно нет, пустой виджет и строка «Виджеты» в настройках показывают, какие места они видят.\n- Маленькая кнопка «обновить» в углу виджета.",
+          "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.3/BatteryWidget.ipa",
+          "size": 898541,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "0.2",
+          "date": "2026-12-29T09:45:44Z",
+          "localizedDescription": "Тестовая. Тестовая версия: виджеты видят другие устройства при установке через GBox, стеклянный фон как у системного виджета «Аккумуляторы» (режим «Прозрачные»).\n\n- Виджет находит вход в Google, даже если GBox переименовал общую папку приложения.\n- В настройках новая строка «Виджеты»: когда виджет обновлялся и сколько других устройств видит.\n- Кольца окрашиваются в режимах «Прозрачные» и «Однотонные».\n- На Mac свой вход в Google.",
+          "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.2/BatteryWidget.ipa",
+          "size": 876941,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "0.1",
+          "date": "2026-12-29T09:45:30Z",
+          "localizedDescription": "Первая версия: заряд iPhone, iPad, Mac, AirPods и мыши в одном месте.\n\n- Приложение и виджеты для iPhone и iPad: экран «Домой» и экран блокировки.\n- Строка меню на Mac: заряд Mac, AirPods, мыши и клавиатуры.\n- Синхронизация через Google Drive, в скрытой папке приложения.\n- Обновления прямо из приложения.",
+          "downloadURL": "https://github.com/shiniru02/BatteryWidget/releases/download/v0.1/BatteryWidget.ipa",
+          "size": 838041,
+          "minOSVersion": "17.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}
